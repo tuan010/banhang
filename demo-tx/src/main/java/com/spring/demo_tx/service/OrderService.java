@@ -22,7 +22,7 @@ public class OrderService {
     //chưua có transaction
     @Transactional
     public void buy(Long productId, int qty){
-        Product p = productRepo.findById(productId).orElseThrow();
+        Product p = productRepo.findByIdForUpdate(productId).orElseThrow();
         if(p.getStock() < qty){
             throw new RuntimeException("Het hang");
         }

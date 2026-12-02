@@ -59,6 +59,39 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Câu trả lời mẫu: "@Transactional chỉ đảm bảo atomicity. Với luồng độc, kiểm tra rồi ghi (check-then-act), các transaction song song cùng đọc 1 giá trị cũ, nên vừa bị bán vượt tồn kho, vừa bị lost update. Muốn chặn thì phải dùng lock: pessimistic lock bằng
  * SELECT ... FOR UPDATE, hoặc optimistic lock bằng cột version
  * =============================================================
+ * SAU KHI THÊM PESSIMISTIC LOCK
+ * LẦN 1
+ * Câu lệnh select trong bảng product đã có phần update ở cuối
+ * Mua thành công: 10
+ * Bị từ chối:     40
+ * Hibernate: select count(*) from orders po1_0
+ * Số order:       10
+ * Hibernate: select p1_0.id,p1_0.name,p1_0.stock from product p1_0 where p1_0.id=?
+ * Stock còn lại:  0
+ * LẦN 2
+ * Mua thành công: 10
+ * Bị từ chối:     40
+ * Hibernate: select count(*) from orders po1_0
+ * Số order:       10
+ * Hibernate: select p1_0.id,p1_0.name,p1_0.stock from product p1_0 where p1_0.id=?
+ * Stock còn lại:  0
+ * LẦN 3
+ * Mua thành công: 10
+ * Bị từ chối:     40
+ * Hibernate: select count(*) from orders po1_0
+ * Số order:       10
+ * Hibernate: select p1_0.id,p1_0.name,p1_0.stock from product p1_0 where p1_0.id=?
+ * Stock còn lại:  0
+ * Câu hỏi: Pessimistic lock chạy đúng, nhưng nó phải đánh đổi điều gì?
+ * Câu trả lời
+ * 1. Cạn connection pool: mõi request đang chờ khoá vẫn giữ 1 connection DB. Pool mặc định chỉ có 10, nên 10 request chờ là đủ chiếm hết pool. Khi đó cả những API k liên quan (xem danh sách, đăng nhập,...) cung bị
+ * treo. Đây là hệ quả nguy hiểm nhất, nguy hiểm hơn cả chờ lâu
+ * 2. Lock timeout: MySQL chỉ mặc định cho chờ khoá 50 giây (innodb_lock_wait_timeout). Quá thời gian đó request lỗi
+ * 3. Deadlock: Nếu 1 transaction khoá nhiều dòng (ví dụ giỏ hàng có 2 sản phẩm) transaction A khoá SP1 rôi chờ SP2, transaction B khoá SP2 rồi chờ SP1, thì kẹt nhau.Cách tránh là luôn khoá theo cùng 1 thứ tự, ví dụ sắp xếp tăng dần theo id
+ * khoá này nằm ở DB, nên vẫn đúng khi app chạy 2 pod. Còn nếu dùng synchronized trong JAva thì chỉ khoá được trong 1 pod
+ * Câu trả lời mẫu:
+ * Pessimistic lock đảm bảo đúng dữ liệu nhưng các request phari xếp hàng, nên thông lượng giảm. Request chờ khoá vẫn giữ connection, có thể làm cạn pool và kéo theo các api khác. Ngoaif ra con rủi ro locktimeout và deadlock khi khoá nhiều dòng
+ * Vì vajay nó phù hợp khi xung dđột thường xueeen và cần đúng tuyệt đối, như trừ tiền hay truwf kho, và transaction phải thật ngắn
  */
 @SpringBootTest
 public class OverSellTest {

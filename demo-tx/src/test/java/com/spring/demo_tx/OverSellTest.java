@@ -59,7 +59,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Câu trả lời mẫu: "@Transactional chỉ đảm bảo atomicity. Với luồng độc, kiểm tra rồi ghi (check-then-act), các transaction song song cùng đọc 1 giá trị cũ, nên vừa bị bán vượt tồn kho, vừa bị lost update. Muốn chặn thì phải dùng lock: pessimistic lock bằng
  * SELECT ... FOR UPDATE, hoặc optimistic lock bằng cột version
  * =============================================================
- * SAU KHI THÊM PESSIMISTIC LOCK
+ * SAU KHI THÊM PESSIMISTIC LOCK: Ý tưởng, khi đọc sản phẩm thì khoá luôn dòng đó. Transaction khác muốn đọc để mua thì phải XẾP HÀNG CHỜ cho tới khi transaction trước commit
  * LẦN 1
  * Câu lệnh select trong bảng product đã có phần update ở cuối
  * Mua thành công: 10

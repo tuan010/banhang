@@ -1,9 +1,6 @@
 package com.spring.demo_tx.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 
 @Entity
 
@@ -15,6 +12,8 @@ public class Product {
     private String name;
     private int stock;
 
+    @Version
+    private Long version;
     public Product() {
     }
 
